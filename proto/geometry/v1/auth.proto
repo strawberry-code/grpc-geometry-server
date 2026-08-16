@@ -1,0 +1,50 @@
+// Servizio Auth — credenziali e token (A02 UC-01/02, A10).
+//
+// Registrazione e login sono gli unici metodi anonimi del contratto: ogni altra
+// RPC richiede il token nei metadata gRPC come `authorization: Bearer <token>`
+// (A09, F10). La forma del token è opaca: 32 byte casuali codificati in hex
+// (64 caratteri), TTL 24 ore (A10).
+
+syntax = "proto3";
+
+package geometry.v1;
+
+import "geometry/v1/common.proto";
+
+// Registrazione utente (UC-01). Richiesta anonima: username e password validi.
+// L'id utente è assegnato dal server; la credenziale è persistita solo come
+// hash (A10). Nessun token alla registrazione.
+message RegisterRequest {
+  // 3..32 caratteri, charset [a-z][0-9] _ . - (A10, F01). Campo assente o
+  // non conforme: INVALID_ARGUMENT.
+  string username = 1;
+
+  // 8..128 byte; ogni byte è ammesso, la lunghezza è in byte (A10). bytes e
+  // non string perché il protobuf string deve essere UTF-8 valido mentre A10
+  // accetta qualsiasi byte. Non persiste mai in chiaro: solo hash (F03).
+  bytes password = 2;
+}
+
+// Esito di registrazione riuscita (UC-01): l'id opaco stabile del nuovo utente.
+message RegisterResponse {
+  UserId user_id = 1;
+}
+
+// Login (UC-02). Richiesta anonima: credenziali già registrate. Password
+// errata e username inesistente sono indistinguibili (stesso status e messaggio,
+// anti-enumerazione A10): UNAUTHENTICATED. Campi mancanti: INVALID_ARGUMENT.
+message LoginRequest {
+  string username = 1;
+  bytes password = 2;
+}
+
+// Esito di login riuscito (UC-02): un token opaco da presentare come Bearer
+// sulle RPC protette. Token non valido o scaduto: UNAUTHENTICATED (A09, F10).
+message LoginResponse {
+  string token = 1;
+}
+
+service Auth {
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
+}

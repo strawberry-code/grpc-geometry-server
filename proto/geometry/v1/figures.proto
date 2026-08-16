@@ -1,0 +1,98 @@
+// Servizio Figures — risorse figura (A02 UC-07/08/14/15, A03, A08).
+//
+// La figura è una B-rep generica (A03): label come metadato (UC-07) più facce
+// orientate che referenziano punti per id (UC-08). Nessuna RPC di lettura o
+// elenco nel MVP (A02 UC-11: gap dichiarato); lo stato si legge dalle risposte
+// delle mutazioni. Il colore di figura (UC-14) è il default per le facce senza
+// override; il colore di faccia (UC-15) prevale quando presente (A08). Il
+// colore è un attributo di presentazione: non entra nei calcoli.
+
+syntax = "proto3";
+
+package geometry.v1;
+
+import "geometry/v1/common.proto";
+
+// Faccia orientata (A03): sequenza ordinata di riferimenti a punti; l'ordine
+// definisce l'orientamento. Ogni vertice deve esistere e appartenere all'owner
+// della figura (A09, invariante figura-punto; verificato dal servizio, UC-08).
+// Nel MVP da 3 a 4 vertici (triangoli e quads del catalogo A03).
+message Face {
+  repeated PointId vertex_ids = 1;
+  // Override di colore della faccia (UC-15, A08): campo messaggio, quindi
+  // presenza nativa. Assente = nessun override; presente = prevale sul colore
+  // di figura, anche se nero.
+  Color color = 2;
+}
+
+// Figura (A03, A09): id opaco, label, facce e colore di figura. L'owner non è
+// sul filo (A09). Alla creazione la figura è vuota (zero facce); le facce si
+// aggiungono con AddFace. Le risposte di mutazione riportano lo stato corrente.
+message Figure {
+  FigureId figure_id = 1;
+  // Metadato (UC-07): non vuota, al più 64 caratteri (dominio
+  // GEO_FIGURE_LABEL_MAX). Campo assente o fuori range: INVALID_ARGUMENT.
+  string label = 2;
+  repeated Face faces = 3;
+  // Colore di figura (UC-14, A08): assente = nessun colore assegnato; presente
+  // = default per le facce senza override proprio.
+  Color color = 4;
+}
+
+// Creazione figura (UC-07): solo la label; l'id è assegnato dal server e il
+// proprietario è l'utente autenticato (A09). La figura nasce vuota.
+message CreateFigureRequest {
+  string label = 1;
+}
+
+// Esito di creazione (UC-07): la figura vuota con l'id assegnato.
+message CreateFigureResponse {
+  Figure figure = 1;
+}
+
+// Aggiunta faccia (UC-08): riferimenti a punti esistenti e dell'owner, con
+// vertici in ordine orientato. Facce degeneri, topologia non valida o
+// riferimento inesistente: errore di dominio mappato (A03, A07).
+message AddFaceRequest {
+  FigureId figure_id = 1;
+  Face face = 2;
+}
+
+// Esito di aggiunta faccia (UC-08): lo stato corrente della figura.
+message AddFaceResponse {
+  Figure figure = 1;
+}
+
+// Assegnazione colore di figura (UC-14, A08). Canali fuori [0,255]:
+// INVALID_ARGUMENT (validazione al confine E07). Figura inesistente o altrui:
+// NOT_FOUND (A09).
+message SetFigureColorRequest {
+  FigureId figure_id = 1;
+  Color color = 2;
+}
+
+// Esito (UC-14): lo stato corrente della figura.
+message SetFigureColorResponse {
+  Figure figure = 1;
+}
+
+// Override del colore di una faccia (UC-15, A08). La faccia è targetizzata per
+// indice nell'array della figura: il dominio non ha un id di faccia (A08,
+// debito dichiarato). Indice inesistente: NOT_FOUND.
+message SetFaceColorRequest {
+  FigureId figure_id = 1;
+  uint32 face_index = 2;
+  Color color = 3;
+}
+
+// Esito (UC-15): lo stato corrente della figura.
+message SetFaceColorResponse {
+  Figure figure = 1;
+}
+
+service Figures {
+  rpc CreateFigure(CreateFigureRequest) returns (CreateFigureResponse);
+  rpc AddFace(AddFaceRequest) returns (AddFaceResponse);
+  rpc SetFigureColor(SetFigureColorRequest) returns (SetFigureColorResponse);
+  rpc SetFaceColor(SetFaceColorRequest) returns (SetFaceColorResponse);
+}

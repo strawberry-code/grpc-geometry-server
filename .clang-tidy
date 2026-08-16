@@ -1,0 +1,35 @@
+# B10: analisi statica del progetto (clang-tidy 18, set curato).
+# Aggiunge valore oltre i flag strict (-Werror, B01): clang-analyzer (analizzatore
+# statico), bugprone, performance e portability. I flag di compilazione strict
+# restano il livello warning (STANDARD-C.md 2); qui si coprono i pattern che il
+# compilatore non vede. Eseguito dal target CMake `check-tidy` (e `check-static`),
+# top-level CMakeLists.txt.
+#
+# Esclusioni deliberate:
+#  - clang-analyzer-optin.core.EnumCastOutOfRange: i test di confine del dominio
+#    castano deliberatamente un int fuori range in geo_topology_kind per provare
+#    il rifiuto (test_topology.c): idiom di test ricorrente, non un difetto.
+#  - bugprone-easily-swappable-parameters: euristica rumorosa sui DSL di test
+#    (make_point, cubo_faccia, ...) dove i parametri sono posizionali di
+#    proposito; nessun valore su helper di test.
+#  - performance-enum-size: micro-ottimizzazione in conflitto con lo stile C del
+#    dominio (enum int come geo_status/geo_topology_kind); nessun beneficio qui.
+#  - performance-no-int-to-ptr: tecnica deliberata del binding SQLite
+#    (geo_store_sqlite.c) per passare interi come payload void*.
+#
+# Le soppressioni locali residue (falsi positivi su pattern deliberati, es. i
+# macro TEST_ASSERT_* di Unity che clang-analyzer non modella come abort) sono
+# NOLINT commentate nei file, disciplina STANDARD-C.md 2.3 (soppressione locale
+# con spiegazione, mai silenziamento globale).
+Checks: >-
+  clang-analyzer-*,
+  -clang-analyzer-optin.core.EnumCastOutOfRange,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  performance-*,
+  -performance-enum-size,
+  -performance-no-int-to-ptr,
+  portability-*
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(src|test)/'
+FormatStyle: none

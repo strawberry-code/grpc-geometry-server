@@ -1,0 +1,41 @@
+// Servizio Geometry — calcoli (A02 UC-12/13, A05).
+//
+// Area: per ogni figura con facce non degeneri, sia chiusa sia piana; algoritmo
+// somma delle aree delle facce triangolate a ventaglio (A05). Volume: solo per
+// solidi chiusi e orientati coerentemente; somma firmata dei tetraedri (A05).
+// Una figura piana aperta come il triangolo fallisce con FAILED_PRECONDITION
+// "volume non calcolabile" (A05, A07). I calcoli oltre area e volume sono fuori
+// MVP (A05). Tutti i metodi sono protetti da autenticazione (A09, F10).
+
+syntax = "proto3";
+
+package geometry.v1;
+
+import "geometry/v1/common.proto";
+
+// Calcolo area (UC-12): figura valida (chiusa o piana) -> area superficiale.
+// Figura inesistente o altrui: NOT_FOUND (A09). Topologia degenere:
+// INVALID_ARGUMENT "figura degenere" (A07).
+message ComputeAreaRequest {
+  FigureId figure_id = 1;
+}
+
+message ComputeAreaResponse {
+  double area = 1;
+}
+
+// Calcolo volume (UC-13): solo solidi chiusi e orientati. Figura piana aperta
+// (triangolo): FAILED_PRECONDITION "volume non calcolabile" (A05, A07).
+// Topologia non valida: FAILED_PRECONDITION "topologia non valida" (A07).
+message ComputeVolumeRequest {
+  FigureId figure_id = 1;
+}
+
+message ComputeVolumeResponse {
+  double volume = 1;
+}
+
+service Geometry {
+  rpc ComputeArea(ComputeAreaRequest) returns (ComputeAreaResponse);
+  rpc ComputeVolume(ComputeVolumeRequest) returns (ComputeVolumeResponse);
+}

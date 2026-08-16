@@ -1,0 +1,70 @@
+// Servizio Points — risorse punto (A02 UC-03/04/05, A04).
+//
+// Il punto è una risorsa di prima classe (A04): id opaco stabile assegnato dal
+// server, coordinate double finite, owner derivato dal token (mai sul filo,
+// A09). Tutti i metodi sono RPC gRPC unary protette da autenticazione (A09,
+// F10); nessuna RPC di lettura dedicata nel MVP (A02 UC-06: lo stato si legge
+// dalle risposte delle mutazioni).
+
+syntax = "proto3";
+
+package geometry.v1;
+
+import "geometry/v1/common.proto";
+
+// Coordinate 3D (A06). double IEEE 754, finite: NaN e ±Inf sono rifiutate al
+// confine con INVALID_ARGUMENT (A06, C01). Fascia dichiarata |coordinata| <=
+// 1e100. I test di schema coordinate (E02) coprono valide, mancanti e non
+// finite. In proto3 un campo double assente vale 0.0; la distinzione
+// "coordinata mancante" è di competenza di E02/E03.
+message Coordinates {
+  double x = 1;
+  double y = 2;
+  double z = 3;
+}
+
+// Punto (A04): id opaco + coordinate. L'owner non è sul filo: è derivato dal
+// token (A09). Le risposte di mutazione riportano lo stato corrente (A02).
+message Point {
+  PointId point_id = 1;
+  Coordinates coords = 2;
+}
+
+// Creazione punto (UC-03): solo coordinate finite; l'id è assegnato dal server.
+message CreatePointRequest {
+  Coordinates coords = 1;
+}
+
+// Esito di creazione (UC-03): il punto con l'id assegnato.
+message CreatePointResponse {
+  Point point = 1;
+}
+
+// Spostamento punto (UC-04): id immutabile (A04), nuove coordinate finite.
+// Lo spostamento non riconvalida la topologia delle figure referenzianti: la
+// degenerazione emerge come errore al calcolo (A04).
+message MovePointRequest {
+  PointId point_id = 1;
+  Coordinates coords = 2;
+}
+
+// Esito di spostamento (UC-04): lo stato corrente con le nuove coordinate.
+message MovePointResponse {
+  Point point = 1;
+}
+
+// Rimozione punto (UC-05): id assente o di un altro utente -> NOT_FOUND (A07,
+// A09, anti-enumerazione). Un punto referenziato da almeno una faccia è
+// rifiutato con errore di dominio mappato (A04). La risposta è vuota ma resta
+// un messaggio del package per lasciare spazio a estensioni future (E13).
+message DeletePointRequest {
+  PointId point_id = 1;
+}
+
+message DeletePointResponse {}
+
+service Points {
+  rpc CreatePoint(CreatePointRequest) returns (CreatePointResponse);
+  rpc MovePoint(MovePointRequest) returns (MovePointResponse);
+  rpc DeletePoint(DeletePointRequest) returns (DeletePointResponse);
+}

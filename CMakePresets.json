@@ -1,0 +1,102 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "macos",
+      "displayName": "macOS (base, Homebrew clang 18)",
+      "description": "Base dei preset macOS (B04). Compilatore di produzione Homebrew clang 18 (STANDARD-C.md §2), generator Ninja, build out-of-source in build/<preset>. macOS-specifico: i percorsi /opt/homebrew/opt/llvm@18 (layout Homebrew arm64), clang 18 come toolchain di riferimento verificata, e l'uso riservato di Apple clang di sistema per la variante sanitizzata (test-sanitized) perché l'ASan di Homebrew LLVM 18 va in deadlock su questa macchina e LeakSanitizer non esiste su macOS (STANDARD-C.md §3.1). I tre flag clang-specific di geo_strict_c_flags (CMakeLists.txt) sono gatediati per Clang: -Wshorten-64-to-32 è coperto su GCC da -Wconversion (già nel set strict), -Wmissing-variable-declarations e -Wunreachable-code non hanno equivalente GCC e restano clang-only; la mappa completa per il preset portabile è di B05 (STANDARD-C.md §2.4).",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "/opt/homebrew/opt/llvm@18/bin/clang",
+        "CMAKE_CXX_COMPILER": "/opt/homebrew/opt/llvm@18/bin/clang++",
+        "GEO_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "macos-debug",
+      "displayName": "macOS Debug (sviluppo)",
+      "description": "Build di sviluppo macOS: Debug, Homebrew clang 18, build dir build/macos-debug. È il preset canonico per la build ripetibile da riga di comando (usato da B11 per la build pulita macOS).",
+      "inherits": "macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "macos-release",
+      "displayName": "macOS Release",
+      "description": "Build di rilascio macOS: Release, Homebrew clang 18, build dir build/macos-release.",
+      "inherits": "macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "test-sanitized",
+      "displayName": "Test sanitizzati (ASan+UBSan, Apple clang)",
+      "description": "Variante dei test con ASan+UBSan fatali (STANDARD-C.md §3): usa Apple clang di sistema (/usr/bin/clang) perché l'ASan di Homebrew LLVM 18 va in deadlock all'avvio su questa macchina (verificato in B01 §3.1). Eredita la base macOS (Ninja, flag strict C11). I flag sanitizer sono applicati ai target di test da geo_test_sanitizer_flags in CMakeLists.txt.",
+      "inherits": "macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_COMPILER": "/usr/bin/clang",
+        "CMAKE_CXX_COMPILER": "/usr/bin/clang++",
+        "GEO_ENABLE_SANITIZERS": "ON"
+      }
+    },
+    {
+      "name": "portable",
+      "displayName": "Portabile (GCC, baseline non-macOS / CI)",
+      "description": "Preset portabile (B05): toolchain GCC risolta dal PATH (gcc/g++), generator Ninja, build out-of-source in build/portable. Non contiene nulla di macOS-specifico: nessun path Homebrew, nessuna assunzione su /opt/homebrew o sull'SDK. Verifica il contratto di portabilità di STANDARD-C.md §2.4: il set strict C11 di B01 deve restare pulito sotto GCC con -Werror, non solo sotto clang. I tre flag clang-only di geo_strict_c_flags (CMakeLists.txt) sono gatediati per Clang e qui non scattano; la mappa degli equivalenti GCC è documentata in B04/STANDARD-C.md §2.4: -Wshorten-64-to-32 è coperto da -Wconversion (già nel set strict), -Wmissing-variable-declarations e -Wunreachable-code non hanno equivalente GCC e restano clang-only. Il gate ZLIB di B11 (CMakeLists.txt) è no-op fuori dal path MacOSX SDK. Due limiti dichiarati, verificati sul campo: (1) su un host dove `gcc` in PATH non è la GCC voluta (es. questa macchina: `gcc` risolve a una toolchain Alire incompatibile con l'SDK) si sovrascrive il compilatore in configure, es. cmake --preset portable -DCMAKE_C_COMPILER=/opt/homebrew/bin/gcc-15 -DCMAKE_CXX_COMPILER=/opt/homebrew/bin/g++-15; (2) il layer C++/gRPC (transport, server, integration test) richiede un'installazione di gRPC/protobuf compilata con la STESSA toolchain C++: su macOS l'unica gRPC disponibile è la bottiglia Homebrew (clang/libc++), quindi il link C++ del preset portabile fallisce qui e la verifica completa del layer C++ va fatta su Linux/CI con gRPC nativo. Sanitizer: OFF di default; abilitarli con -DGEO_ENABLE_SANITIZERS=ON e riverificare il runtime sulla toolchain (STANDARD-C.md §3.1).",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "GEO_BUILD_TESTS": "ON",
+        "GEO_ENABLE_SANITIZERS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "macos-debug",
+      "configurePreset": "macos-debug"
+    },
+    {
+      "name": "macos-release",
+      "configurePreset": "macos-release"
+    },
+    {
+      "name": "test-sanitized",
+      "configurePreset": "test-sanitized"
+    },
+    {
+      "name": "portable",
+      "configurePreset": "portable"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "macos-debug",
+      "configurePreset": "macos-debug",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "macos-release",
+      "configurePreset": "macos-release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "test-sanitized",
+      "configurePreset": "test-sanitized",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "portable",
+      "configurePreset": "portable",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+// Contratto gRPC del server geometrie 3D — messaggi comuni.
+//
+// Package: geometry.v1 (E01). La versione fa parte del namespace e della
+// struttura directory (proto/geometry/v1/), così una futura v2 incompatibile
+// può convivere con la v1 senza toccare il contratto esistente. La compatibilità
+// protobuf è un vincolo perché gli utenti del servizio possono essere esterni
+// (A13, A02).
+//
+// Regole di compatibilità proto3 (vincolo A13; enforcement in E13):
+//   - non rinominare, rimuovere o cambiare tipo ai campi esistenti;
+//   - non riusare i numeri di campo; si possono solo AGGIUNGERE campi nuovi
+//     con numeri nuovi;
+//   - aggiungere metodi RPC nuovi, non modificare le firme esistenti.
+//
+// Convenzione di naming (protobuf style guide, decisa in E01):
+//   - file: lower_snake_case.proto
+//   - messaggi: PascalCase · campi: snake_case
+//   - servizi e RPC: PascalCase · costanti enum: SCREAMING_SNAKE_CASE
+//
+// Errori: il contratto non definisce messaggi di errore. Gli errori di dominio
+// (geo_status, A07) viaggiano come status gRPC (INVALID_ARGUMENT, NOT_FOUND,
+// FAILED_PRECONDITION, ...) con messaggio sicuro e generico, senza dettagli
+// interni (A07, A09). Lo spazio per il mapping dominio→gRPC è lasciato qui e
+// occupato da E11/E12; UNAUTHENTICATED lo produce l'interceptor al confine
+// (F10), non il dominio.
+
+syntax = "proto3";
+
+package geometry.v1;
+
+// Identificatore opaco di un utente (A09, A10). Assegnato dal server alla
+// registrazione, stabile, mai interpretato dal client. L'ownership di ogni
+// risorsa è chiavata su questo id (A09); non compare nei messaggi delle
+// risorse, perché il server lo deriva dal token di autenticazione (F10).
+message UserId {
+  uint64 value = 1;
+}
+
+// Identificatore opaco di un punto (A04). Assegnato dal server alla creazione
+// (UC-03), immutabile. Serve a referenziare il punto dalle facce (UC-08) e a
+// targetizzare le mutazioni (UC-04/05).
+message PointId {
+  uint64 value = 1;
+}
+
+// Identificatore opaco di una figura (A03, A09). Assegnato dal server alla
+// creazione (UC-07), immutabile nel MVP.
+message FigureId {
+  uint64 value = 1;
+}
+
+// Colore RGB (A08). Un canale per campo uint32 perché protobuf non ha uint8;
+// la validazione [0,255] dei canali vive al confine dell'adapter (E07/C19).
+// Come campo messaggio la presenza è nativa in proto3: "assente = nessun
+// colore" è distinto da "presente = colore assegnato (anche nero: canali
+// assenti valgono 0)".
+message Color {
+  uint32 r = 1;
+  uint32 g = 2;
+  uint32 b = 3;
+}

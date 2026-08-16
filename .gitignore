@@ -1,0 +1,25 @@
+# Atlas: artefatti rigenerabili
+.atlas/graphs/*/dashboard.html
+.atlas/graphs/*/graph.json.lock
+.atlas/graphs/*/.graph.json.tmp
+.atlas/current
+
+# Build out-of-source: tutti i preset, cache CMake, oggetti, binari e artefatti protobuf generati
+/build/
+
+# Python
+__pycache__/
+
+# Sistema macOS
+.DS_Store
+
+# Artefatti di compilazione (difesa ulteriore oltre build/ out-of-source)
+*.o
+*.a
+*.dylib
+*.dSYM/
+
+# IDE / editor
+.vscode/
+.idea/
+*.xcodeproj

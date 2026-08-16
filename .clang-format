@@ -1,0 +1,48 @@
+# B10: formattazione del progetto (clang-format 18, ADVISORY, NON gated).
+# Allineato allo stile del codice first-party esistente: indentazione 4 spazi,
+# brace Allman per funzioni/classi/enum, K&R per i controlli, wrap a 100 colonne
+# con packing degli argomenti, commenti trailing allineati, include non
+# riordinati (il .c include per primo il proprio .h, STANDARD-C.md 4.2).
+#
+# Uso: clang-format -i <file> per normalizzare un file nuovo o modificato.
+#
+# NB (decisione B10, 2026-08-16): il codice first-party esistente è formattato a
+# mano con allineamenti (es. i commenti sugli include) che questo profilo non
+# riproduce integralmente. La formattazione NON è parte del gate statico
+# (check-static): riformattare l'albero in blocco sarebbe rumore puro. Il gate
+# è build (-Werror) + clang-tidy. Se un domani si vuole il gate di formato, il
+# percorso è: riformattare una volta, committare, e aggiungere un target
+# check-format al gate.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ContinuationIndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+PointerAlignment: Right
+SortIncludes: Never
+IncludeBlocks: Preserve
+ReflowComments: false
+AlignTrailingComments: true
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterControlStatement: Never
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: false
+  AfterStruct: true
+  AfterUnion: true
+  AfterExternBlock: true
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: false
+  BeforeWhile: false
+Cpp11BracedListStyle: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
+BinPackArguments: true
+BinPackParameters: true
+IndentCaseLabels: true
+MaxEmptyLinesToKeep: 2
