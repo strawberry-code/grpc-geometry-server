@@ -4,7 +4,13 @@ Server gRPC in C per geometrie 3D. Il dominio geometrico vive in C puro, il tras
 
 ## Grafo Atlas
 
-Il grafo Atlas &egrave; stato costruito con Opus 5. Tutti i 98 blocchetti del grafo sono stati eseguiti da deepseek-v4-flash; il tempo complessivo impiegato &egrave; stato una notte. La dashboard &egrave; disponibile in [`.atlas/graphs/grpc-geometry-server/dashboard.html`](.atlas/graphs/grpc-geometry-server/dashboard.html).
+Il grafo Atlas &egrave; stato costruito con Opus 5. Tutti i 98 blocchetti del grafo sono stati eseguiti da deepseek-v4-flash; il tempo complessivo impiegato &egrave; stato una notte.
+
+L'esecuzione ha totalizzato 746.430.541 token, 7.372 richieste API e un costo di $4,67 USD.
+
+![Utilizzo deepseek-v4-flash per la costruzione del grafo Atlas](.atlas/graphs/grpc-geometry-server/assets/deepseek-v4-flash-usage-2026-08-16.png)
+
+La dashboard &egrave; disponibile in [`.atlas/graphs/grpc-geometry-server/dashboard.html`](.atlas/graphs/grpc-geometry-server/dashboard.html).
 
 ## Guida operativa
 
